@@ -1,0 +1,498 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ── Theme tokens via CSS variables ────────────────────────────────────── */
+  :root,
+  html.dark {
+    color-scheme: dark;
+    --bg-base: #07060d;
+    --bg-surface: #0f0b1e;
+    --bg-surface-elevated: #151028;
+    --bg-card: rgba(15, 11, 30, 0.82);
+    --bg-card-strong: rgba(15, 11, 30, 0.95);
+    --bg-raised: rgba(255, 255, 255, 0.04);
+    --bg-raised-hover: rgba(255, 255, 255, 0.08);
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --border-default: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.2);
+    --text-primary: #f5f3ff;
+    --text-secondary: #a8a1c7;
+    --text-muted: #6b6686;
+    --text-faint: #3f3a55;
+    --scroll-track: #07060d;
+    --scroll-thumb-default: #251845;
+    --body-radial-1: rgba(220, 38, 38, 0.2);
+    --body-radial-2: rgba(249, 115, 22, 0.13);
+    --body-radial-3: rgba(251, 191, 36, 0.1);
+    --selection-bg: rgba(251, 191, 36, 0.4);
+    --selection-fg: #1a0f04;
+    --dot-grid-color: rgba(168, 161, 199, 0.1);
+    --hairline-color: rgba(168, 161, 199, 0.28);
+    --hairline-color-faint: rgba(168, 161, 199, 0.18);
+    --chart-primary: #dc2626;
+    --chart-secondary: #fbbf24;
+    --chart-muted: rgba(168, 161, 199, 0.5);
+  }
+
+  html.light {
+    color-scheme: light;
+    --bg-base: #fffbf5;
+    --bg-surface: #fef6eb;
+    --bg-surface-elevated: #fee7d4;
+    --bg-card: rgba(254, 246, 235, 0.9);
+    --bg-card-strong: rgba(255, 251, 245, 0.96);
+    --bg-raised: rgba(25, 10, 4, 0.05);
+    --bg-raised-hover: rgba(25, 10, 4, 0.09);
+    --border-subtle: rgba(25, 10, 4, 0.06);
+    --border-default: rgba(25, 10, 4, 0.11);
+    --border-strong: rgba(25, 10, 4, 0.2);
+    --text-primary: #1a0f04;
+    --text-secondary: #574431;
+    --text-muted: #8b7560;
+    --text-faint: #b5a48f;
+    --scroll-track: #fef6eb;
+    --scroll-thumb-default: #d6b78a;
+    --body-radial-1: rgba(220, 38, 38, 0.1);
+    --body-radial-2: rgba(249, 115, 22, 0.08);
+    --body-radial-3: rgba(251, 191, 36, 0.05);
+    --selection-bg: rgba(220, 38, 38, 0.2);
+    --selection-fg: #1a0f04;
+    --dot-grid-color: rgba(25, 10, 4, 0.08);
+    --hairline-color: rgba(25, 10, 4, 0.22);
+    --hairline-color-faint: rgba(25, 10, 4, 0.12);
+    --chart-primary: #991b1b;
+    --chart-secondary: #ca8a04;
+    --chart-muted: rgba(25, 10, 4, 0.35);
+  }
+
+  /* ── Theme cross-fade ──────────────────────────────────────────────────────
+     Shared timing tokens so every themed surface retunes in lockstep.
+     Duration is set long enough to feel considered, eased with a silky-smooth
+     in/out curve so the eye doesn't catch a discrete step. */
+  :root {
+    --theme-dur: 520ms;
+    --theme-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html,
+  body,
+  #root {
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    min-height: 100%;
+    transition:
+      background-color var(--theme-dur) var(--theme-ease),
+      color var(--theme-dur) var(--theme-ease);
+  }
+
+  /* Every themed surface participates in the crossfade.
+     Background, border, text, icons (fill/stroke), shadow — all in sync. */
+  [class*="bg-ink-"],
+  [class*="bg-white/"],
+  [class*="bg-black/"],
+  [class*="bg-snow-"],
+  [class*="border-white/"],
+  [class*="border-black/"],
+  [class*="divide-white/"],
+  [class*="divide-black/"],
+  [class*="from-white/"],
+  [class*="via-white/"],
+  [class*="to-white/"],
+  .text-text-primary,
+  .text-text-secondary,
+  .text-text-muted,
+  .text-text-faint,
+  .shadow-card,
+  .shadow-card-hover,
+  .shadow-glow,
+  .shadow-glow-sm,
+  .glass,
+  .gradient-border {
+    transition:
+      background-color var(--theme-dur) var(--theme-ease),
+      border-color var(--theme-dur) var(--theme-ease),
+      color var(--theme-dur) var(--theme-ease),
+      fill var(--theme-dur) var(--theme-ease),
+      stroke var(--theme-dur) var(--theme-ease),
+      box-shadow var(--theme-dur) var(--theme-ease);
+  }
+
+  /* View Transitions API (supported in Chromium, Safari 18+):
+     Cross-fade the root snapshot so the entire page morphs between themes in
+     a single, hardware-accelerated animation — feels like a true native
+     theme flip. Falls back silently elsewhere. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root) {
+    animation-name: theme-fade-out;
+  }
+  ::view-transition-new(root) {
+    animation-name: theme-fade-in;
+  }
+  @keyframes theme-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes theme-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Reduced-motion users: disable the theme crossfade entirely */
+  @media (prefers-reduced-motion: reduce) {
+    html, body, #root,
+    [class*="bg-ink-"],
+    [class*="bg-white/"],
+    [class*="bg-black/"],
+    [class*="bg-snow-"],
+    [class*="border-white/"],
+    [class*="border-black/"],
+    [class*="divide-white/"],
+    [class*="divide-black/"],
+    [class*="from-white/"],
+    [class*="via-white/"],
+    [class*="to-white/"],
+    .text-text-primary,
+    .text-text-secondary,
+    .text-text-muted,
+    .text-text-faint,
+    .shadow-card,
+    .shadow-card-hover,
+    .shadow-glow,
+    .shadow-glow-sm,
+    .glass,
+    .gradient-border {
+      transition: none !important;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none !important;
+    }
+  }
+
+  /* Light-mode shadow overrides — dark shadow of dark-mode cards is too heavy on cream */
+  html.light .shadow-card {
+    box-shadow:
+      0 20px 40px -20px rgba(40, 20, 10, 0.12),
+      0 0 0 1px rgba(40, 20, 10, 0.04) inset !important;
+  }
+  html.light .shadow-card-hover {
+    box-shadow:
+      0 32px 60px -20px rgba(153, 27, 27, 0.2),
+      0 0 0 1px rgba(220, 38, 38, 0.14) inset !important;
+  }
+  html.light .shadow-glow-sm {
+    box-shadow: 0 0 18px -2px rgba(249, 115, 22, 0.42) !important;
+  }
+  html.light .shadow-glow {
+    box-shadow:
+      0 0 30px -5px rgba(249, 115, 22, 0.42),
+      0 0 60px -20px rgba(251, 191, 36, 0.3) !important;
+  }
+
+  body {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, var(--body-radial-1), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 100% 20%, var(--body-radial-2), transparent 60%),
+      radial-gradient(ellipse 50% 30% at 0% 70%, var(--body-radial-3), transparent 60%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--selection-fg);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scroll-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb-default);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #dc2626;
+  }
+
+  * {
+    border-color: var(--border-subtle);
+  }
+
+  /* ── Light mode tailwind utility overrides ─────────────────────────────── */
+  /* Ink background utilities flip to warm cream ramp */
+  html.light .bg-ink-950 { background-color: #fffbf5 !important; }
+  html.light .bg-ink-900 { background-color: #fef6eb !important; }
+  html.light .bg-ink-800 { background-color: #fee7d4 !important; }
+  html.light .bg-ink-700 { background-color: #fdd5b3 !important; }
+  html.light .bg-ink-600 { background-color: #fabf8c !important; }
+  html.light .bg-ink-500 { background-color: #f5a569 !important; }
+
+  /* Ink opacity variants — flip to cream ramp with matching alpha */
+  html.light .bg-ink-950\/60 { background-color: rgba(255, 251, 245, 0.7) !important; }
+  html.light .bg-ink-950\/70 { background-color: rgba(255, 251, 245, 0.8) !important; }
+  html.light .bg-ink-950\/80 { background-color: rgba(255, 251, 245, 0.88) !important; }
+  html.light .bg-ink-950\/85 { background-color: rgba(255, 251, 245, 0.92) !important; }
+  html.light .bg-ink-950\/95 { background-color: rgba(255, 251, 245, 0.97) !important; }
+  html.light .bg-ink-900\/40 { background-color: rgba(254, 246, 235, 0.5) !important; }
+  html.light .bg-ink-900\/60 { background-color: rgba(254, 246, 235, 0.72) !important; }
+  html.light .bg-ink-900\/80 { background-color: rgba(254, 246, 235, 0.88) !important; }
+  html.light .bg-ink-900\/95 { background-color: rgba(254, 246, 235, 0.96) !important; }
+  html.light .bg-ink-800\/30 { background-color: rgba(254, 231, 212, 0.4) !important; }
+  html.light .bg-ink-800\/40 { background-color: rgba(254, 231, 212, 0.5) !important; }
+  html.light .bg-ink-800\/60 { background-color: rgba(254, 231, 212, 0.7) !important; }
+  html.light .bg-ink-800\/70 { background-color: rgba(254, 231, 212, 0.8) !important; }
+  html.light .bg-ink-800\/80 { background-color: rgba(254, 231, 212, 0.9) !important; }
+  html.light .bg-ink-800\/90 { background-color: rgba(254, 231, 212, 0.94) !important; }
+  html.light .bg-ink-700\/55 { background-color: rgba(253, 213, 179, 0.85) !important; }
+
+  /* Force dark UI — for intentional dark glass panels (video editor, etc.).
+     Anything inside .force-dark-ui keeps its dark-mode text colors + ink backgrounds
+     even when the page is in light mode. */
+  html.light .force-dark-ui .text-text-primary { color: #f5f3ff !important; }
+  html.light .force-dark-ui .text-text-secondary { color: #a8a1c7 !important; }
+  html.light .force-dark-ui .text-text-muted { color: #6b6686 !important; }
+  html.light .force-dark-ui .text-text-faint { color: #3f3a55 !important; }
+  html.light .force-dark-ui .text-white:not(.bg-gradient-brand):not([class*="bg-gradient-brand"]) { color: #ffffff !important; }
+  html.light .force-dark-ui .text-white\/50  { color: rgba(255,255,255,0.50) !important; }
+  html.light .force-dark-ui .text-white\/60  { color: rgba(255,255,255,0.60) !important; }
+  html.light .force-dark-ui .text-white\/70  { color: rgba(255,255,255,0.70) !important; }
+  html.light .force-dark-ui .text-white\/80  { color: rgba(255,255,255,0.80) !important; }
+  html.light .force-dark-ui .text-white\/90  { color: rgba(255,255,255,0.90) !important; }
+
+  /* Restore original ink ramp backgrounds inside forced dark panels */
+  html.light .force-dark-ui .bg-ink-950     { background-color: #07060d !important; }
+  html.light .force-dark-ui .bg-ink-900     { background-color: #0b0817 !important; }
+  html.light .force-dark-ui .bg-ink-800     { background-color: #0f0b1e !important; }
+  html.light .force-dark-ui .bg-ink-700     { background-color: #151028 !important; }
+  html.light .force-dark-ui .bg-ink-600     { background-color: #1a1233 !important; }
+  html.light .force-dark-ui .bg-ink-500     { background-color: #251845 !important; }
+  html.light .force-dark-ui .bg-ink-900\/92 { background-color: rgba(11, 8, 23, 0.92) !important; }
+  html.light .force-dark-ui .bg-ink-900\/60 { background-color: rgba(11, 8, 23, 0.6) !important; }
+  html.light .force-dark-ui .bg-ink-900\/50 { background-color: rgba(11, 8, 23, 0.5) !important; }
+  html.light .force-dark-ui .bg-ink-900\/40 { background-color: rgba(11, 8, 23, 0.4) !important; }
+  html.light .force-dark-ui .bg-ink-800\/80 { background-color: rgba(15, 11, 30, 0.8) !important; }
+  html.light .force-dark-ui .bg-ink-800\/60 { background-color: rgba(15, 11, 30, 0.6) !important; }
+  html.light .force-dark-ui .bg-ink-800\/40 { background-color: rgba(15, 11, 30, 0.4) !important; }
+
+  /* Tailwind gradient stops also need to stay dark inside force-dark-ui */
+  html.light .force-dark-ui .from-ink-700 { --tw-gradient-from: #151028 !important; }
+  html.light .force-dark-ui .via-ink-800  { --tw-gradient-via: #0f0b1e !important; }
+  html.light .force-dark-ui .to-ink-900   { --tw-gradient-to: #0b0817 !important; }
+  html.light .force-dark-ui .to-ink-950   { --tw-gradient-to: #07060d !important; }
+  html.light .force-dark-ui .from-ink-950 { --tw-gradient-from: #07060d !important; }
+  html.light .force-dark-ui .to-ink-800   { --tw-gradient-to: #0f0b1e !important; }
+
+  /* Borders inside force-dark-ui should stay white-opacity (dark-mode look) */
+  html.light .force-dark-ui .border-white\/5  { border-color: rgba(255,255,255,0.05) !important; }
+  html.light .force-dark-ui .border-white\/10 { border-color: rgba(255,255,255,0.10) !important; }
+  html.light .force-dark-ui .border-white\/15 { border-color: rgba(255,255,255,0.15) !important; }
+  html.light .force-dark-ui .border-white\/20 { border-color: rgba(255,255,255,0.20) !important; }
+
+  /* Text colors */
+  html.light .text-text-primary { color: #1a0f04 !important; }
+  html.light .text-text-secondary { color: #574431 !important; }
+  html.light .text-text-muted { color: #8b7560 !important; }
+  html.light .text-text-faint { color: #b5a48f !important; }
+  /* White text inside non-gradient elements → reads as ink */
+  html.light .text-white:not(.bg-gradient-brand):not([class*="bg-gradient-brand"]) {
+    color: #1a0f04 !important;
+  }
+  /* Opacity-white utilities — flip to ink with matching alpha.
+     Scoped to exclude gradient-brand containers so CTAs stay white-on-fire. */
+  html.light .bg-gradient-brand :where(.text-white\/50, .text-white\/55, .text-white\/60, .text-white\/65, .text-white\/70, .text-white\/75, .text-white\/80, .text-white\/85, .text-white\/90, .text-white\/95) {
+    color: inherit !important;
+  }
+  html.light .text-white\/50 { color: rgba(25, 10, 4, 0.50) !important; }
+  html.light .text-white\/55 { color: rgba(25, 10, 4, 0.55) !important; }
+  html.light .text-white\/60 { color: rgba(25, 10, 4, 0.60) !important; }
+  html.light .text-white\/65 { color: rgba(25, 10, 4, 0.65) !important; }
+  html.light .text-white\/70 { color: rgba(25, 10, 4, 0.70) !important; }
+  html.light .text-white\/75 { color: rgba(25, 10, 4, 0.75) !important; }
+  html.light .text-white\/80 { color: rgba(25, 10, 4, 0.80) !important; }
+  html.light .text-white\/85 { color: rgba(25, 10, 4, 0.85) !important; }
+  html.light .text-white\/90 { color: rgba(25, 10, 4, 0.90) !important; }
+  html.light .text-white\/95 { color: rgba(25, 10, 4, 0.95) !important; }
+  /* But keep white text INSIDE gradient-brand elements */
+  html.light .bg-gradient-brand, html.light .bg-gradient-brand * {
+    color: #ffffff !important;
+  }
+
+  /* Borders: white opacity -> dark opacity */
+  html.light .border-white\/5  { border-color: rgba(25, 10, 4, 0.06) !important; }
+  html.light .border-white\/8  { border-color: rgba(25, 10, 4, 0.08) !important; }
+  html.light .border-white\/10 { border-color: rgba(25, 10, 4, 0.11) !important; }
+  html.light .border-white\/15 { border-color: rgba(25, 10, 4, 0.14) !important; }
+  html.light .border-white\/20 { border-color: rgba(25, 10, 4, 0.18) !important; }
+  html.light .border-white\/25 { border-color: rgba(25, 10, 4, 0.22) !important; }
+  html.light .border-white\/30 { border-color: rgba(25, 10, 4, 0.26) !important; }
+  html.light .border-white\/35 { border-color: rgba(25, 10, 4, 0.3) !important; }
+  html.light .divide-white\/5 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(25, 10, 4, 0.06) !important; }
+  html.light .divide-white\/8 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(25, 10, 4, 0.08) !important; }
+
+  /* White surface utilities */
+  html.light .bg-white\/\[0\.02\] { background-color: rgba(25, 10, 4, 0.025) !important; }
+  html.light .bg-white\/\[0\.03\] { background-color: rgba(25, 10, 4, 0.035) !important; }
+  html.light .bg-white\/\[0\.04\] { background-color: rgba(25, 10, 4, 0.045) !important; }
+  html.light .bg-white\/\[0\.06\] { background-color: rgba(25, 10, 4, 0.06) !important; }
+  html.light .bg-white\/\[0\.08\] { background-color: rgba(25, 10, 4, 0.08) !important; }
+  html.light .bg-white\/5  { background-color: rgba(25, 10, 4, 0.05) !important; }
+  html.light .bg-white\/10 { background-color: rgba(25, 10, 4, 0.08) !important; }
+  html.light .bg-white\/15 { background-color: rgba(25, 10, 4, 0.11) !important; }
+  html.light .bg-white\/20 { background-color: rgba(25, 10, 4, 0.15) !important; }
+
+  /* Accessibility preferences */
+  html[data-a11y-text-size="2"] { font-size: 17.5px; }
+  html[data-a11y-text-size="3"] { font-size: 19px; }
+
+  html[data-a11y-high-contrast] { --scroll-thumb: rgba(255, 255, 255, 0.6); }
+  html[data-a11y-high-contrast] * { border-color: rgba(255, 255, 255, 0.3) !important; }
+  html[data-a11y-high-contrast] .text-text-secondary,
+  html[data-a11y-high-contrast] .text-text-muted,
+  html[data-a11y-high-contrast] .text-text-faint { color: #ffffff !important; }
+
+  html[data-a11y-reduce-motion] *,
+  html[data-a11y-reduce-motion] *::before,
+  html[data-a11y-reduce-motion] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  html[data-a11y-dyslexic] body {
+    font-family: "Atkinson Hyperlegible", "OpenDyslexic", "Verdana", system-ui, sans-serif;
+    letter-spacing: 0.01em;
+    word-spacing: 0.04em;
+  }
+}
+
+@layer components {
+  .grain::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.08;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.8 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  .gradient-text {
+    background: linear-gradient(135deg, #fff8e7 0%, #dc2626 35%, #f97316 65%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+
+  html.light .gradient-text {
+    background: linear-gradient(135deg, #991b1b 0%, #dc2626 35%, #f97316 70%, #ca8a04 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .gradient-border {
+    position: relative;
+    background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box,
+      linear-gradient(135deg, rgba(153, 27, 27, 0.7), rgba(220, 38, 38, 0.7), rgba(249, 115, 22, 0.7), rgba(251, 191, 36, 0.7)) border-box;
+    border: 1px solid transparent;
+  }
+
+  .hairline {
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--hairline-color-faint) 20%,
+      var(--hairline-color) 50%,
+      var(--hairline-color-faint) 80%,
+      transparent 100%
+    );
+    height: 1px;
+  }
+
+  .glass {
+    background: var(--bg-card);
+    backdrop-filter: saturate(140%) blur(16px);
+    -webkit-backdrop-filter: saturate(140%) blur(16px);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .dot-grid {
+    background-image: radial-gradient(circle, var(--dot-grid-color) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .shimmer-text {
+    background: linear-gradient(
+      90deg,
+      rgba(245, 243, 255, 0.6) 0%,
+      rgba(245, 243, 255, 1) 50%,
+      rgba(245, 243, 255, 0.6) 100%
+    );
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 2.5s linear infinite;
+  }
+}
+
+@layer utilities {
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+  .backface-hidden {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .rotate-y-180 {
+    transform: rotateY(180deg);
+  }
+  .mask-fade-x {
+    mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+  }
+  .mask-fade-b {
+    mask-image: linear-gradient(180deg, black 70%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, black 70%, transparent);
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .custom-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb, rgba(255, 255, 255, 0.3)) transparent;
+  }
+  .custom-scroll::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  .custom-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb, rgba(255, 255, 255, 0.3));
+    border-radius: 999px;
+  }
+}
